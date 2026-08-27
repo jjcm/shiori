@@ -192,7 +192,7 @@ func (s *HttpServer) Setup(cfg *config.Config, deps *dependencies.Dependencies) 
 
 	s.server = &http.Server{
 		Addr:    fmt.Sprintf("%s%d", cfg.Http.Address, cfg.Http.Port),
-		Handler: s.mux,
+		Handler: middleware.Gzip(s.mux),
 	}
 
 	return s, nil
