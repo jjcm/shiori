@@ -56,5 +56,15 @@ func HandleAssets(deps model.Dependencies, c model.WebContext) {
 	if deps.Config().Http.ServeWebUIV2 {
 		fs = webapp.Assets
 	}
+
+	// Assets are embedded in the binary and only change with a release. URLs
+	// carrying a version key can be cached forever; the rest get a modest
+	// freshness window so repeat visits skip the transfer.
+	if c.Request().URL.Query().Get("v") != "" {
+		c.ResponseWriter().Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		c.ResponseWriter().Header().Set("Cache-Control", "public, max-age=86400")
+	}
+
 	http.StripPrefix("/assets/", http.FileServer(newAssetsFS(fs, deps.Config().Http.ServeWebUIV2))).ServeHTTP(c.ResponseWriter(), c.Request())
 }
