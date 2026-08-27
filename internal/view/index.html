@@ -17,11 +17,186 @@
 
 	<link href="assets/css/style.css" rel="stylesheet">
 
+	$$if .UserLogged$$
 	<script src="assets/js/vue.min.js" type="text/javascript"></script>
 	<script src="assets/js/url.min.js" type="text/javascript"></script>
+	$$end$$
 </head>
 
 <body>
+	$$if not .UserLogged$$
+	<!-- Unauthenticated visitors get a static, framework-free login page: the
+	     server already knows there is no valid session, so the login screen
+	     paints straight from HTML+CSS instead of waiting for the app bundle
+	     to boot and re-check the session. After a successful login the page
+	     reloads and the server serves the application document instead. -->
+	<div id="login-scene">
+		<p class="error-message" id="login-error" style="display: none;"></p>
+		<div id="login-box">
+			<form id="login-form">
+				<div id="logo-area">
+					<p id="logo">
+						<span>栞</span>shiori
+					</p>
+					<p id="tagline">simple bookmark manager</p>
+				</div>
+				<div id="input-area">
+					<label for="username">Username: </label>
+					<input id="username" type="text" name="username" placeholder="Username" tabindex="1" autofocus />
+					<label for="password">Password: </label>
+					<input id="password" type="password" name="password" placeholder="Password" tabindex="2" />
+					<label class="checkbox-field"><input id="remember" type="checkbox" name="remember" tabindex="3" />Remember me</label>
+				</div>
+				<div id="button-area">
+					<a id="login-spinner" style="display: none;">
+						<i class="fas fa-fw fa-spinner fa-spin"></i>
+					</a>
+					<a id="login-button" class="button" tabindex="4">Log In</a>
+				</div>
+			</form>
+		</div>
+		$$if .Version$$
+		<footer class="login-footer">
+			<p>$$.Version$$</p>
+		</footer>
+		$$end$$
+	</div>
+	<script type="text/javascript">
+		(function () {
+			var errorEl = document.getElementById("login-error");
+			var form = document.getElementById("login-form");
+			var button = document.getElementById("login-button");
+			var spinner = document.getElementById("login-spinner");
+			var basePath = new URL(document.baseURI).pathname;
+
+			function showError(msg) {
+				errorEl.textContent = msg;
+				errorEl.style.display = "";
+			}
+
+			function setLoading(loading) {
+				button.style.display = loading ? "none" : "";
+				spinner.style.display = loading ? "" : "none";
+			}
+
+			function sanitizeDestination(dst) {
+				try {
+					dst = decodeURIComponent(dst.trim());
+					var url = new URL(dst, window.location.origin);
+					if (url.origin !== window.location.origin) return "/";
+					return url.pathname + url.search + url.hash;
+				} catch (e) {
+					return "/";
+				}
+			}
+
+			function parseJWT(token) {
+				try {
+					return JSON.parse(atob(token.split(".")[1]));
+				} catch (e) {
+					return null;
+				}
+			}
+
+			function setTokenCookie(token, expiresSec) {
+				var cookie = "token=" + token + "; Path=" + basePath;
+				if (expiresSec) cookie += "; Expires=" + new Date(expiresSec * 1000).toUTCString();
+				document.cookie = cookie;
+			}
+
+			function clearSession() {
+				document.cookie = "token=; Path=" + basePath + "; Expires=Thu, 01 Jan 1970 00:00:00 GMT;";
+				localStorage.removeItem("shiori-account");
+				localStorage.removeItem("shiori-token");
+			}
+
+			var dst = new URLSearchParams(window.location.search).get("dst");
+			var destination = dst ? sanitizeDestination(dst) : "/";
+
+			function enterApp() {
+				// A plain reload revalidates the document, so the server can
+				// now serve the application page for the fresh session.
+				if (destination !== "/") window.location.href = destination;
+				else window.location.reload();
+			}
+
+			async function login() {
+				var username = document.getElementById("username").value;
+				var password = document.getElementById("password").value;
+				var remember = document.getElementById("remember").checked;
+
+				if (username === "") {
+					showError("Username must not empty");
+					return;
+				}
+
+				clearSession();
+				setLoading(true);
+				try {
+					var response = await fetch(new URL("api/v1/auth/login", document.baseURI), {
+						method: "post",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({
+							username: username,
+							password: password,
+							remember_me: remember === true,
+						}),
+					});
+					var data = await response.json().catch(function () { return null; });
+					if (!response.ok || !data || data.ok === false || !data.message) {
+						throw new Error(
+							(data && data.message && data.message.error) ||
+							(data && data.error) ||
+							response.statusText
+						);
+					}
+					var json = data.message;
+					setTokenCookie(json.token, json.expires);
+					localStorage.setItem("shiori-token", json.token);
+					var payload = parseJWT(json.token);
+					if (payload && payload.account) {
+						localStorage.setItem("shiori-account", JSON.stringify(payload.account));
+					}
+					enterApp();
+				} catch (err) {
+					setLoading(false);
+					showError(err.message || String(err));
+				}
+			}
+
+			// Resume a session whose token is still valid but whose cookie is
+			// missing, mirroring the session check the app used to run.
+			var existingToken = localStorage.getItem("shiori-token");
+			if (existingToken) {
+				fetch(new URL("api/v1/auth/me", document.baseURI), {
+					headers: { Authorization: "Bearer " + existingToken },
+				}).then(function (response) {
+					if (!response.ok) throw new Error("Invalid session");
+					return response.json();
+				}).then(function (json) {
+					localStorage.setItem("shiori-account", JSON.stringify(json.message));
+					var payload = parseJWT(existingToken);
+					setTokenCookie(existingToken, payload && payload.exp);
+					enterApp();
+				}).catch(function () {
+					clearSession();
+				});
+			}
+
+			form.addEventListener("submit", function (e) {
+				e.preventDefault();
+				login();
+			});
+			button.addEventListener("click", login);
+			button.addEventListener("keyup", function (e) {
+				if (e.key === "Enter") login();
+			});
+			document.getElementById("password").addEventListener("keyup", function (e) {
+				if (e.key === "Enter") login();
+			});
+		})();
+	</script>
+	$$else$$
 	<div id="app">
 		<login-view v-if="isLoggedIn === false && loginRequired" :version="version" @login-success="onLoginSuccess"></login-view>
 		<div id="main-scene" v-else-if="isLoggedIn === true">
@@ -237,6 +412,7 @@
 			}
 		})
 	</script>
+	$$end$$
 </body>
 
 </html>

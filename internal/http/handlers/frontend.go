@@ -35,8 +35,9 @@ func newAssetsFS(fs embed.FS, serveWebUIV2 bool) http.FileSystem {
 // HandleFrontend serves the main frontend page
 func HandleFrontend(deps model.Dependencies, c model.WebContext) {
 	data := map[string]any{
-		"RootPath": deps.Config().Http.RootPath,
-		"Version":  model.BuildVersion,
+		"RootPath":   deps.Config().Http.RootPath,
+		"Version":    model.BuildVersion,
+		"UserLogged": c.UserIsLogged(),
 	}
 
 	// The document is identical for every visitor, so a short freshness
