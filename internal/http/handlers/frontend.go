@@ -2,14 +2,37 @@ package handlers
 
 import (
 	"embed"
+	"html/template"
 	"net/http"
 	"path"
+	"strings"
+	"sync"
 
 	"github.com/go-shiori/shiori/internal/http/response"
 	"github.com/go-shiori/shiori/internal/model"
 	views "github.com/go-shiori/shiori/internal/view"
 	webapp "github.com/go-shiori/shiori/webapp"
 )
+
+var (
+	loginStylesOnce sync.Once
+	loginStyles     template.CSS
+)
+
+// loginPageStyles returns the login-only stylesheet with asset URLs rebased
+// to the document root, for inlining into the login page so first paint
+// needs no stylesheet or font round trips.
+func loginPageStyles() template.CSS {
+	loginStylesOnce.Do(func() {
+		raw, err := views.Assets.ReadFile("assets/css/login.css")
+		if err != nil {
+			return
+		}
+		css := strings.ReplaceAll(string(raw), "url(libs/fonts/", "url(assets/css/libs/fonts/")
+		loginStyles = template.CSS(css)
+	})
+	return loginStyles
+}
 
 type assetsFS struct {
 	http.FileSystem
@@ -38,6 +61,10 @@ func HandleFrontend(deps model.Dependencies, c model.WebContext) {
 		"RootPath":   deps.Config().Http.RootPath,
 		"Version":    model.BuildVersion,
 		"UserLogged": c.UserIsLogged(),
+	}
+
+	if !c.UserIsLogged() && !deps.Config().Http.ServeWebUIV2 {
+		data["InlineStyles"] = loginPageStyles()
 	}
 
 	// The document is identical for every visitor, so a short freshness

@@ -1,0 +1,207 @@
+// Styles for the standalone login page served to signed-out visitors.
+// Kept intentionally small so the whole sheet can be inlined into the login
+// document: first paint then needs no stylesheet or font round trips.
+@import "./variables.less";
+@import "./theme.less";
+
+// The glyphs the logo paints with, inlined so the largest text renders in
+// its final font on the very first paint. This is the only weight-200 face:
+// the logo is the page's only extralight text, and any glyph outside the
+// subset falls straight through to the system font with no download and no
+// repaint.
+@font-face {
+    font-family: 'Source Sans Pro';
+    font-style: normal;
+    font-weight: 200;
+    font-display: swap;
+    unicode-range: U+0061-007A;
+    src: url(data:font/woff2;base64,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) format('woff2');
+}
+
+@font-face {
+    font-family: 'Source Sans Pro';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    src: local('Source Sans Pro Regular'), local('SourceSansPro-Regular'), url(libs/fonts/source-sans-pro-v13-latin-regular.woff2) format('woff2'), url(libs/fonts/source-sans-pro-v13-latin-regular.woff) format('woff');
+}
+
+@font-face {
+    font-family: 'Source Sans Pro';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    src: local('Source Sans Pro SemiBold'), local('SourceSansPro-SemiBold'), url(libs/fonts/source-sans-pro-v13-latin-600.woff2) format('woff2'), url(libs/fonts/source-sans-pro-v13-latin-600.woff) format('woff');
+}
+
+* {
+    border-width: 0;
+    box-sizing: border-box;
+    font-family: "Source Sans Pro", sans-serif;
+    margin: 0;
+    padding: 0;
+    text-decoration: none;
+}
+
+body {
+    background-color: var(--bg);
+}
+
+a {
+    cursor: pointer;
+}
+
+.login-footer {
+    color: var(--color);
+}
+
+// Framework-free loading spinner shown while the login request is in flight.
+.boot-spinner {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    border: 2px solid var(--color);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: boot-spinner-spin 0.8s linear infinite;
+}
+
+@keyframes boot-spinner-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+#login-scene {
+	height: 100%;
+	height: 100dvh;
+	padding: 16px;
+	overflow: auto;
+	display: flex;
+	align-items: center;
+	flex-flow: column nowrap;
+	background-color: var(--bg);
+
+	> .error-message {
+		width: 100%;
+		max-width: 400px;
+		font-size: 1em;
+		background-color: var(--contentBg);
+		border: 1px solid var(--border);
+		padding: 16px;
+		margin-top: auto;
+		margin-bottom: 16px;
+		text-align: center;
+		color: var(--errorColor);
+	}
+
+	#login-box {
+		width: 100%;
+		max-width: 400px;
+		margin-bottom: auto;
+		background-color: var(--contentBg);
+		display: flex;
+		flex-flow: column nowrap;
+		border: 1px solid var(--border);
+		flex-shrink: 0;
+
+		&:first-child {
+			margin-top: auto;
+		}
+
+		#logo-area {
+			display: flex;
+			align-items: center;
+			flex-flow: column nowrap;
+			padding: 16px;
+			background-color: var(--main);
+			border-bottom: 1px solid var(--border);
+			flex-shrink: 0;
+
+			#logo {
+				font-size: 3em;
+				font-weight: 100;
+				color: var(--contentBg);
+
+				span {
+					margin-right: 8px;
+				}
+			}
+
+			#tagline {
+				font-weight: 500;
+				margin-top: 4px;
+				color: var(--contentBg);
+				text-align: center;
+			}
+		}
+
+		#input-area {
+			padding: 16px;
+			display: grid;
+			grid-gap: 16px;
+			grid-template-columns: auto 1fr;
+			justify-content: baseline;
+			align-items: center;
+			border-bottom: 1px solid var(--border);
+
+			> label {
+				color: var(--color);
+			}
+
+			> input {
+				color: var(--color);
+				padding: 8px;
+				background-color: var(--contentBg);
+				border: 1px solid var(--border);
+				min-width: 0;
+				font-size: 1em;
+			}
+
+			.checkbox-field {
+				grid-column: 1 / span 2;
+				display: flex;
+				flex-flow: row nowrap;
+				align-items: center;
+				justify-content: center;
+				cursor: pointer;
+
+				&:hover,
+				&:focus {
+					text-decoration: underline;
+					text-decoration-color: var(--main);
+				}
+
+				> input[type="checkbox"] {
+					margin-right: 8px;
+				}
+			}
+		}
+
+		#button-area {
+			display: flex;
+			flex-flow: row nowrap;
+			padding: 16px;
+			justify-content: center;
+
+			a {
+				color: var(--color);
+				text-transform: uppercase;
+				text-align: center;
+				font-weight: 600;
+				cursor: default;
+
+				&.button {
+					cursor: pointer;
+
+					&:hover,
+					&:focus {
+						color: var(--main);
+					}
+				}
+			}
+		}
+	}
+}
