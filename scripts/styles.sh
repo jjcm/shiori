@@ -6,6 +6,9 @@ OUTPUT_STYLECSS=internal/view/assets/css/style.css
 INPUT_ARCHIVECSS=internal/view/assets/less/archive.less
 OUTPUT_ARCHIVECSS=internal/view/assets/css/archive.css
 
+INPUT_LOGINCSS=internal/view/assets/less/login.less
+OUTPUT_LOGINCSS=internal/view/assets/css/login.css
+
 # Detect support of avx2
 BUN="bun"
 case `uname -o` in
@@ -23,13 +26,17 @@ if [ -x "$(command -v bun)" ]; then
     $BUN x prettier internal/view/ --write
     $BUN x lessc $INPUT_STYLECSS $OUTPUT_STYLECSS
     $BUN x lessc $INPUT_ARCHIVECSS $OUTPUT_ARCHIVECSS
+    $BUN x lessc $INPUT_LOGINCSS $OUTPUT_LOGINCSS
     $BUN x clean-css-cli $CLEANCSS_OPTS -o $OUTPUT_STYLECSS $OUTPUT_STYLECSS
     $BUN x clean-css-cli $CLEANCSS_OPTS -o $OUTPUT_ARCHIVECSS $OUTPUT_ARCHIVECSS
+    $BUN x clean-css-cli $CLEANCSS_OPTS -o $OUTPUT_LOGINCSS $OUTPUT_LOGINCSS
     exit 0
 fi
 
 # Default to lessc and cleancss
 lessc $INPUT_STYLECSS $OUTPUT_STYLECSS
 lessc $INPUT_ARCHIVECSS $OUTPUT_ARCHIVECSS
+lessc $INPUT_LOGINCSS $OUTPUT_LOGINCSS
 cleancss $CLEANCSS_OPTS -o $OUTPUT_STYLECSS $OUTPUT_STYLECSS
 cleancss $CLEANCSS_OPTS -o $OUTPUT_ARCHIVECSS $OUTPUT_ARCHIVECSS
+cleancss $CLEANCSS_OPTS -o $OUTPUT_LOGINCSS $OUTPUT_LOGINCSS
