@@ -39,6 +39,11 @@ func HandleFrontend(deps model.Dependencies, c model.WebContext) {
 		"Version":  model.BuildVersion,
 	}
 
+	// The document is identical for every visitor, so a short freshness
+	// window lets repeat visits skip the round trip while still picking up
+	// new releases quickly.
+	c.ResponseWriter().Header().Set("Cache-Control", "private, max-age=300")
+
 	if err := response.SendTemplate(c, "index.html", data); err != nil {
 		deps.Logger().WithError(err).Error("failed to render template")
 	}
